@@ -1,0 +1,44 @@
+name: Build Galaxy Fit3 Timetable
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/watch/apps/timetable.c'
+      - 'src/watch/apps/timetable_data.h'
+      - 'src/f3x/**'
+      - 'src/watch/ui.h'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fit3-toolkit
+        uses: actions/checkout@v4
+
+      - name: Install ARM toolchain and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi python3 python3-numpy python3-pil
+
+      - name: Confirm app sources are in the toolkit app directory
+        run: |
+          test -f src/watch/apps/timetable.c
+          test -f src/watch/apps/timetable_data.h
+          test -f src/watch/ui.h
+          test -f src/f3x/build_f3x.py
+
+      - name: Build installable app
+        run: |
+          python3 -I src/f3x/build_f3x.py src/watch/apps/timetable.c timetable.f3x --icon-kind hub
+          python3 -I src/f3x/build_f3x.py --check timetable.f3x
+
+      - name: Upload timetable.f3x
+        uses: actions/upload-artifact@v4
+        with:
+          name: galaxy-fit3-timetable
+          path: timetable.f3x
+          if-no-files-found: error
+          retention-days: 30
+          
